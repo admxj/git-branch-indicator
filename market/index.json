@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "title": {
+    "en": "admxj DSH plugins",
+    "zh": "admxj 的 DSH 插件"
+  },
+  "plugins": [
+    {
+      "name": "dsh-plugin-git-branch",
+      "title": {
+        "en": "Git Branch Indicator",
+        "zh": "Git 分支指示器"
+      },
+      "description": {
+        "en": "Shows the git branch of the current workspace and of each first-level subdirectory above the composer, and stays hidden when none of them is a repository.",
+        "zh": "在输入框上方显示当前工作区及每个一级子目录的 Git 分支；都不是仓库时整条隐藏。"
+      },
+      "icon": "icons/git-branch.svg",
+      "author": "admxj",
+      "homepage": "https://github.com/admxj/git-branch-indicator#readme",
+      "repository": {
+        "url": "https://github.com/admxj/git-branch-indicator"
+      },
+      "metadata": {
+        "keywords": [
+          "dsh",
+          "dsh-plugin",
+          "deepseek-harness",
+          "git",
+          "branch",
+          "workspace"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796365639,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.1"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Git 分支指示器",
+    "description": "在输入框上方显示当前工作区的 git 分支，以及其一级子目录中各自仓库的分支。",
+    "detail": "docs/DETAIL.md"
+  }
+}

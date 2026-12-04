@@ -1,0 +1,65 @@
+{
+  "name": "dsh-plugin-git-branch",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Shows the git branch of the current workspace and its first-level subdirectories above the composer",
+  "license": "MIT",
+  "author": {
+    "name": "admxj",
+    "email": "admxj@126.com"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "git",
+    "branch",
+    "workspace"
+  ],
+  "homepage": "https://github.com/admxj/git-branch-indicator#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/admxj/git-branch-indicator.git"
+  },
+  "engines": {
+    "dsh": ">=0.2.1"
+  },
+  "scripts": {
+    "build:index": "node scripts/build-market-index.mjs",
+    "check": "node --check index.js && node --check client.js"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs/DETAIL.md",
+    "docs/preview.svg",
+    "icon.svg",
+    "market/index.json",
+    "market/icons/git-branch.svg",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "bugs": {
+    "url": "https://github.com/admxj/git-branch-indicator/issues"
+  }
+}

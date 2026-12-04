@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Git branch indicator",
+    "description": "Shows the git branch of the current workspace and of its first-level repository folders above the composer.",
+    "detail": "docs/DETAIL.md"
+  }
+}
