@@ -53,6 +53,9 @@ const useNpm = process.argv.includes('--npm')
 const npmTimes = useNpm ? npmPublishTimes(pkg.name) : {}
 if (useNpm) {
   for (const [version, iso] of Object.entries(npmTimes)) {
+    // npm staged publishing leaves a temporary `0.0.0-stage` version behind;
+    // it is not installable and must never appear in the index.
+    if (/^\d+\.\d+\.\d+-stage(\.\d+)?$/.test(version)) continue
     if (!/^\d+\.\d+\.\d+/.test(version) || versions.has(version)) continue
     versions.set(version, {
       version,
