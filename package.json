@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-git-branch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Shows the git branch of the current workspace and its first-level subdirectories above the composer",
   "license": "MIT",
