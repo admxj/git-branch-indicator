@@ -44,6 +44,7 @@ jobs:
           node --check index.js
           node --check client.js
           node --check scripts/build-market-index.mjs
+          node scripts/check-bundle.mjs
 
       - name: Regenerate market index
         run: node scripts/build-market-index.mjs --npm

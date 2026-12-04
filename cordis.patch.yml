@@ -1,4 +1,7 @@
+# Bundle patch: loading this bundle inserts its own package as the Host row.
+# Keep `name` identical to package.json's `name` — a stale name here makes the
+# entry resolve to a module that does not exist in a fresh profile.
 - insert:
     - id: git-branch-indicator
-      name: '@local/git-branch-indicator'
+      name: dsh-plugin-git-branch
       config: {}
