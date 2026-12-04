@@ -19,14 +19,17 @@ while the tab is visible. Detached HEADs are labelled instead of failing silentl
 
 ## Install
 
-From the plugin index (Publish an index below), or directly:
+In DeepSeek Harness, open **Plugins → Discover**, add this index source once:
 
-```sh
-npm install dsh-plugin-git-branch
+```
+https://cdn.jsdelivr.net/npm/dsh-plugin-git-branch@latest/market/index.json
 ```
 
-then add it to the profile bundle list, or install it through **Plugins → Install** with the
-spec `dsh-plugin-git-branch`.
+then search for "Git 分支" and install. Updating the plugin only requires bumping the npm
+version — the index URL stays the same.
+
+Alternatively install it through **Plugins → Install** with the spec
+`dsh-plugin-git-branch` (or `npm install dsh-plugin-git-branch`).
 
 The bundle requires DeepSeek Harness 0.2.1 or newer (`engines.dsh`).
 
