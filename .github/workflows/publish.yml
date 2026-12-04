@@ -25,7 +25,6 @@ jobs:
         with:
           # Trusted publishing needs Node >= 22.14 and npm >= 11.5.1.
           node-version: '22'
-          registry-url: https://registry.npmjs.org
 
       - name: Upgrade npm for trusted publishing
         run: npm install -g npm@^11.5.1
@@ -51,9 +50,17 @@ jobs:
 
       # Bootstrap only: the first release needs a token because the package
       # does not exist yet, so trusted publishing cannot be configured.
-      # After the package exists and the npm trusted publisher is set up,
-      # delete the NPM_TOKEN secret and this keeps working via OIDC.
+      # Once the package exists and the trusted publisher is bound, delete the
+      # NPM_TOKEN secret; this step then publishes through OIDC with no secret.
       - name: Publish to npm
-        run: npm publish --access public --provenance
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "${NPM_TOKEN}" ]; then
+            echo "No NPM_TOKEN secret; publishing with npm trusted publishing (OIDC)."
+            npm publish --access public
+          else
+            echo "Publishing with the NPM_TOKEN secret."
+            echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > "$HOME/.npmrc"
+            npm publish --access public --provenance
+          fi
