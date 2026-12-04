@@ -12,7 +12,9 @@ HTTPS 可访问的 JSON 文件。
 
 - GitHub 仓库：`git-branch-indicator`。仓库 About 里加 topic `dsh-plugin`
   和 `deepseek-harness`，社区索引站会按 topic 抓取。
-- npm 账号，并且仓库 Settings → Secrets and variables → Actions 里有 `NPM_TOKEN`。
+- npm 账号（已开启 2FA）。
+- 首次发布需要一次 npm 写权限凭证（本机 `npm login` 或临时 token）；发布成功后配置
+  Trusted Publishing，之后 CI 不再需要任何长期 token。
 - Node.js 18+（仅本地跑校验脚本时需要）。
 
 ## 打 tag 自动发布
@@ -34,17 +36,47 @@ workflow 依次做这些事：
 2. `node --check` 三个 JS 文件；
 3. 运行 `scripts/build-market-index.mjs --npm` 重新生成 `market/index.json`：合并仓库里已有的记录，
    并从 npm registry 补齐所有已发布版本（这样仓库里的索引文件滞后也不会丢版本）；
-4. `npm publish --access public --provenance`，用 `NPM_TOKEN` 认证，并附带 npm 供应链证明。
+4. 升级 npm 到 ≥ 11.5.1（Trusted Publishing 的要求），并准备 Node 22；
+5. `npm publish --access public --provenance`：workflow 已有 `id-token: write`，
+   npm 会拿 GitHub 的 OIDC 令牌换取短期发布凭证，并自动生成供应链证明。
 
-> `--provenance` 要求仓库是**公开**的，并且 workflow 里有 `id-token: write`（已配置）。私有仓库
-> 请把这一步改成 `npm publish --access public`。
+> `--provenance` 要求仓库是**公开**的。私有仓库请去掉 `--provenance`，并注意私有仓库的
+> Trusted Publishing 同样可用。
 
-### 一次性配置 NPM_TOKEN
+## 首次发布
 
-1. npm → Access Tokens → Generate New Token → **Automation**（发布用，可绕过 2FA）；
-2. 复制 token，GitHub 仓库 → Settings → Secrets and variables → Actions → New repository secret，
-   名称 `NPM_TOKEN`；
-3. 不需要在本机 `npm login`，CI 会用这个 token 发布。
+包第一次发布时在 npm 上还不存在，无法绑定 Trusted Publishing，所以首版需要一次凭证。二选一：
+
+**A. 本地发布（最简单）**
+
+```sh
+npm login --registry=https://registry.npmjs.org
+npm publish --access public --provenance
+```
+
+**B. 走 CI（临时 token）**
+
+1. 建一个 Granular Access Token：Read and write + Bypass 2FA + All packages（首版还没有具体包可选）；
+2. 存成仓库 secret `NPM_TOKEN`；
+3. `git tag v0.1.0 && git push origin v0.1.0`；
+4. 发布成功后按下一节配置 Trusted Publishing，然后**删除 `NPM_TOKEN` secret**——之后
+   workflow 的 `env` 为空，npm 自动走 OIDC。
+
+## 配置 Trusted Publishing
+
+首次发布后，在 npm 包页面绑定仓库：
+
+1. 打开 `https://www.npmjs.com/package/dsh-plugin-git-branch/access`（或包页 → Settings →
+   **Trusted publishing**）；
+2. 点 **Add trusted publisher**，Publisher 选 **GitHub Actions**；
+3. 填：Organization/user `admxj`、Repository `git-branch-indicator`、Workflow `publish.yml`，
+   Environment 留空；
+4. 保存。
+
+绑定后，workflow 里不需要 `NODE_AUTH_TOKEN` 也能发布，凭证是每次运行现签的短期令牌。
+
+> 前提：workflow 必须用 Node ≥ 22.14 与 npm ≥ 11.5.1（已在 workflow 里处理），并且运行在
+> GitHub Actions 的官方 runner 上。
 
 ### 索引什么时候更新
 

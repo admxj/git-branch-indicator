@@ -7,9 +7,10 @@ on:
 
 permissions:
   contents: read
+  # Trusted publishing: npm exchanges this OIDC token for a short-lived
+  # publish credential, so no long-lived NPM_TOKEN is needed.
   id-token: write
 
-# Never publish two versions of the same tag at once.
 concurrency:
   group: publish-${{ github.ref }}
   cancel-in-progress: false
@@ -22,8 +23,12 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Trusted publishing needs Node >= 22.14 and npm >= 11.5.1.
+          node-version: '22'
           registry-url: https://registry.npmjs.org
+
+      - name: Upgrade npm for trusted publishing
+        run: npm install -g npm@^11.5.1
 
       - name: Check tag matches package version
         run: |
@@ -44,6 +49,10 @@ jobs:
       - name: Regenerate market index
         run: node scripts/build-market-index.mjs --npm
 
+      # Bootstrap only: the first release needs a token because the package
+      # does not exist yet, so trusted publishing cannot be configured.
+      # After the package exists and the npm trusted publisher is set up,
+      # delete the NPM_TOKEN secret and this keeps working via OIDC.
       - name: Publish to npm
         run: npm publish --access public --provenance
         env:

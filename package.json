@@ -26,7 +26,8 @@
   },
   "scripts": {
     "build:index": "node scripts/build-market-index.mjs",
-    "check": "node --check index.js && node --check client.js"
+    "check": "node --check index.js && node --check client.js",
+    "prepublishOnly": "node scripts/build-market-index.mjs"
   },
   "exports": {
     ".": "./index.js",
