@@ -51,8 +51,16 @@ workflow 依次做这些事：
 
 ```sh
 npm login --registry=https://registry.npmjs.org
-npm publish --access public --provenance
+npm publish --access public --registry=https://registry.npmjs.org
 ```
+
+注意两点：
+
+- `--registry` 不能省：本机默认 registry 是 npmmirror，`npm publish` 会发到镜像并报 ENEEDAUTH；
+- 本地不要加 `--provenance`：npm 只在 CI（GitHub Actions 等）里生成证明，本地会报
+  `Automatic provenance generation not supported for provider: null`。
+- 账号开了 2FA 时，publish 会要求一次性密码（EOTP）。在终端里直接跑会打开浏览器授权；
+  脚本里非交互执行会失败。
 
 **B. 走 CI（临时 token）**
 
