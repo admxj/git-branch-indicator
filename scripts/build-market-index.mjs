@@ -28,8 +28,10 @@ function npmPublishTimes(name) {
       stdio: ['ignore', 'pipe', 'ignore'],
       timeout: 10000,
     })
-    const times = JSON.parse(raw)
-    return times !== null && typeof times === 'object' && !Array.isArray(times) ? times : {}
+    const parsed = JSON.parse(raw)
+    // npm view --json returns a one-element array; unwrap it before reading.
+    const times = Array.isArray(parsed) ? parsed[0] : parsed
+    return times !== null && typeof times === 'object' ? times : {}
   } catch {
     return {}
   }
@@ -43,20 +45,27 @@ try {
   previous = undefined
 }
 
-const versions = new Map()
 const oldPlugin = previous?.plugins?.find((entry) => entry.name === pkg.name)
-for (const version of oldPlugin?.versions ?? []) versions.set(version.version, version)
 
-// --npm also pulls every already-published version from the registry, so the
-// index stays complete even when the committed market/index.json lags behind.
+// --npm pulls every already-published version from the registry, so the index
+// stays complete even when the committed market/index.json lags behind. When
+// the registry answers, it is the source of truth: a committed entry for a
+// version that was never published must not be offered to users.
 const useNpm = process.argv.includes('--npm')
 const npmTimes = useNpm ? npmPublishTimes(pkg.name) : {}
+const registryAnswered = Object.keys(npmTimes).length > 0
+
+const versions = new Map()
+if (!registryAnswered) {
+  for (const version of oldPlugin?.versions ?? []) versions.set(version.version, version)
+}
+
 if (useNpm) {
   for (const [version, iso] of Object.entries(npmTimes)) {
-    // npm staged publishing leaves a temporary `0.0.0-stage` version behind;
-    // it is not installable and must never appear in the index.
-    if (/^\d+\.\d+\.\d+-stage(\.\d+)?$/.test(version)) continue
-    if (!/^\d+\.\d+\.\d+/.test(version) || versions.has(version)) continue
+    // Skip prereleases: `0.0.0-stage` is npm's staged-publishing placeholder,
+    // and a `-beta.1` release is not what a stable index should offer.
+    if (version.includes('-')) continue
+    if (!/^\d+\.\d+\.\d+$/.test(version) || versions.has(version)) continue
     versions.set(version, {
       version,
       publishTimestamp: Math.floor(new Date(iso).getTime() / 1000),

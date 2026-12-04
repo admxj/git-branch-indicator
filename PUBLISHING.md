@@ -79,7 +79,14 @@ npm publish --access public --registry=https://registry.npmjs.org
 2. 点 **Add trusted publisher**，Publisher 选 **GitHub Actions**；
 3. 填：Organization/user `admxj`、Repository `git-branch-indicator`、Workflow `publish.yml`，
    Environment 留空；
-4. 保存。
+4. 在 **Allowed actions / Permissions** 里，除了默认的 `npm stage publish`，**还要勾上
+   `npm publish`**；
+5. 保存。
+
+> ⚠️ 2026-09-03 之后新建的 Trusted Publisher 默认只授予 `npm stage publish`。只勾这一项时，
+> CI 里直接 `npm publish` 会报 `403 ... OIDC permission denied for this action`，而
+> provenance 签名看起来是成功的——很容易误判成 workflow 问题。把 `npm publish` 也勾上即可，
+> 不需要重新打标签，重跑失败的任务就行。
 
 绑定后，workflow 里不需要 `NODE_AUTH_TOKEN` 也能发布，凭证是每次运行现签的短期令牌。
 
@@ -148,4 +155,6 @@ ELECTRON_RUN_AS_NODE=1 "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSe
 | 安装时提示不兼容 | 包内 `engines.dsh` 与运行版本不符，或索引里的 `engines.dsh` 比包内更宽松 |
 | 安装后插件 `failed` | 包缺 `dsh.bundle.patch`、入口文件不在 `files` 里，或 Host 端 `inject` 缺少依赖 |
 | 索引源添加不了 | URL 不是 http(s)、带凭据或 `#` 片段，或 Host 不支持保存（没有 profile） |
+| CI 报 `403 OIDC permission denied` | Trusted Publisher 只授予了 `npm stage publish`，需在 Edit 里同时勾上 `npm publish` |
+| 发现页里出现 `0.0.0-stage` | npm staged publishing 的占位版本；构建脚本已过滤，若仍出现清一次索引缓存 |
 | workflow 失败并提示 tag 与 version 不一致 | 用的是 `npm version` 生成的标签，或改了版本号没重新打 tag |

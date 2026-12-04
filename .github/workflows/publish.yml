@@ -58,9 +58,15 @@ jobs:
         run: |
           if [ -z "${NPM_TOKEN}" ]; then
             echo "No NPM_TOKEN secret; publishing with npm trusted publishing (OIDC)."
-            npm publish --access public
           else
             echo "Publishing with the NPM_TOKEN secret."
             echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > "$HOME/.npmrc"
-            npm publish --access public --provenance
           fi
+
+          if npm publish --access public --provenance --tag latest \
+               --registry=https://registry.npmjs.org; then
+            exit 0
+          fi
+
+          echo "::error::npm publish failed. If the log says 'OIDC permission denied', the trusted publisher only allows 'npm stage publish': open https://www.npmjs.com/package/dsh-plugin-git-branch/access -> Edit -> also allow 'npm publish', then re-run this job."
+          exit 1
