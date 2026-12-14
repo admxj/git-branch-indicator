@@ -7,7 +7,7 @@
  * the Host channel: this module never touches the filesystem.
  */
 window.__ModuleLoader__.load({
-  id: '@local/git-branch-indicator',
+  id: 'dsh-plugin-git-branch',
   factory(require) {
     const React = require('react')
     const h = React.createElement

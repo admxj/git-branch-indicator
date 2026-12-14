@@ -14,6 +14,14 @@ for (const name of names) {
   }
 }
 
+// The client bundle is shipped as-is (no build step), so its registration id
+// must match the package name the page shell derives from the bundle.
+const client = readFileSync(new URL('client.js', root), 'utf8')
+const registered = /__ModuleLoader__\.load\(\{\s*id:\s*['"]([^'"]+)['"]/u.exec(client)?.[1]
+if (registered !== pkg.name) {
+  throw new Error(`client.js registers "${registered}" but the package name is "${pkg.name}"`)
+}
+
 for (const locale of ['locale/en.json', 'locale/zh.json']) {
   try {
     const text = readFileSync(new URL(locale, root), 'utf8')

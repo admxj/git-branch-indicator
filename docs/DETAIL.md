@@ -48,4 +48,4 @@
 
 ## 卸载
 
-在插件管理里停用或移除 `@local/git-branch-indicator` 即可。
+在插件管理里停用或移除 `dsh-plugin-git-branch` 即可。
