@@ -179,7 +179,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'connection'],
       apply(ctx) {
         const locale = ctx.locale
 
@@ -199,17 +199,7 @@ window.__ModuleLoader__.load({
          * @returns the probe value.
          */
         async function load(sessionId) {
-          const response = await fetch(`${CHANNEL}/info`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ sessionId }),
-            credentials: 'same-origin',
-            cache: 'no-store',
-          })
-          if (!response.ok) {
-            throw new Error(`git branch request failed (${response.status})`)
-          }
-          const result = await response.json()
+          const result = await ctx.connection.rpc.call(CHANNEL, 'info', { sessionId })
           if (result === null || typeof result !== 'object' || result.ok !== true) {
             const message = result !== null && typeof result === 'object' && result.error !== undefined
               ? result.error.message

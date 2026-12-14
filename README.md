@@ -42,7 +42,7 @@ npm install   # no dependencies; only for npm metadata
 ```
 
 Plain JavaScript, no build step. The Host half talks to git through the `subprocess` service and
-serves one authenticated HTTP route under `/local-git-branch`; the browser half renders into the
+answers one authenticated RPC endpoint on the `/local-git-branch` channel; the browser half renders into the
 `conversation.input.dock` slot.
 
 ```sh

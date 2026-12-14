@@ -24,8 +24,6 @@ const GIT_TIMEOUT_MS = 1500
 const TOTAL_TIMEOUT_MS = 5000
 /** In-memory stdout cap for one git command. */
 const MAX_STDOUT = 8192
-/** Largest accepted request body (a sessionId and envelope fit easily). */
-const MAX_BODY = 64 * 1024
 
 export const inject = ['connection', 'webServer', 'sessionQuery', 'subprocess']
 
@@ -255,100 +253,43 @@ export function apply(ctx) {
    */
   async function handle(endpoint, payload, signal) {
     if (endpoint !== 'info') {
-      return { ok: false, error: { code: 'git-branch/unknown-endpoint', message: `unknown endpoint "${String(endpoint)}"` } }
+      return {
+        ok: false,
+        error: { code: 'git-branch/unknown-endpoint', message: `unknown endpoint "${String(endpoint)}"`, details: {} },
+      }
     }
     const sessionId = payload !== null && payload !== undefined && typeof payload === 'object'
       && typeof payload.sessionId === 'string'
       ? payload.sessionId
       : ''
     if (sessionId === '' || sessionId.length > 200) {
-      return { ok: false, error: { code: 'git-branch/invalid-session', message: 'a sessionId is required' } }
+      return {
+        ok: false,
+        error: { code: 'git-branch/invalid-session', message: 'a sessionId is required', details: {} },
+      }
     }
     try {
       const cwd = await sessionCwd(sessionId)
       return { ok: true, value: await inspectCached(cwd) }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      return { ok: false, error: { code: 'git-branch/failed', message } }
+      return { ok: false, error: { code: 'git-branch/failed', message, details: {} } }
     }
   }
 
-  /**
-   * Read one bounded JSON request body.
-   * @param req - incoming HTTP request.
-   * @returns the decoded value, or undefined when the body is absent, oversized, or invalid.
-   */
-  async function readJson(req) {
-    const chunks = []
-    let size = 0
-    for await (const chunk of req) {
-      size += chunk.length
-      if (size > MAX_BODY) return undefined
-      chunks.push(chunk)
+  // Register on the Connection RPC registry rather than as a bare HTTP prefix:
+  // the RPC bridge carries the browser's own credentials and origin handling, so
+  // the client works both on the plain Web origin and on the desktop `dsh-app:`
+  // shell. `webServer` stays in the inject list because the channel needs it.
+  ctx.effect(() => ctx.connection.rpc.handle(CHANNEL, (endpoint, payload, signal, peer) => {
+    if (peer.principal.kind !== 'owner') {
+      return Promise.resolve({
+        ok: false,
+        error: { code: 'git-branch/forbidden', message: 'owner access is required', details: {} },
+      })
     }
-    if (size === 0) return undefined
-    try {
-      return JSON.parse(Buffer.concat(chunks).toString('utf8'))
-    } catch {
-      return undefined
-    }
-  }
-
-  /**
-   * Mount the plugin channel as a same-origin HTTP prefix on the shared web server.
-   * @param connection - Host Connection service used for the peer trust fence.
-   * @returns an async HTTP handler.
-   */
-  function createRoute(connection) {
-    return async function route(req, res) {
-      const send = (status, body) => {
-        res.writeHead(status, {
-          'content-type': 'application/json; charset=utf-8',
-          'cache-control': 'no-store',
-        })
-        res.end(JSON.stringify(body))
-      }
-      const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
-      if (req.method !== 'POST' || !pathname.startsWith(`${CHANNEL}/`)) {
-        send(405, { ok: false, error: { code: 'git-branch/method', message: 'POST only' } })
-        return
-      }
-      // The prefix is mounted on the authenticated web server, so the peer must
-      // still pass the browser trust fence of the Connection service.
-      const rejection = connection.requestRejection(req)
-      if (rejection !== undefined) {
-        send(rejection === 401 ? 401 : 403, {
-          ok: false,
-          error: { code: 'git-branch/unauthorized', message: 'not allowed' },
-        })
-        return
-      }
-      const endpoint = pathname.slice(CHANNEL.length + 1)
-      const payload = await readJson(req)
-      if (payload === undefined) {
-        send(400, { ok: false, error: { code: 'git-branch/invalid-body', message: 'a JSON body is required' } })
-        return
-      }
-      const result = await handle(endpoint, payload, AbortSignal.timeout(TOTAL_TIMEOUT_MS))
-      send(200, result)
-    }
-  }
-
-  // Register inside an explicitly injected fiber: the RPC/channel helpers of the
-  // Connection service are bound to that service's own context, while a web route
-  // only needs this plugin's context plus `webServer`. A dedicated child fiber
-  // makes the dependency explicit and keeps the route owned by this plugin.
-  const mount = (webCtx) => {
-    webCtx.effect(
-      () => webCtx.webServer.register({ kind: 'prefix', path: CHANNEL, handler: createRoute(webCtx.connection) }),
-      'git-branch: http route',
-    )
-  }
-  if (typeof ctx.inject === 'function') {
-    ctx.inject(['webServer', 'connection'], mount)
-  } else {
-    mount(ctx)
-  }
+    return handle(endpoint, payload, AbortSignal.any([signal, AbortSignal.timeout(TOTAL_TIMEOUT_MS)]))
+  }), 'git-branch: rpc channel')
 
   ctx.effect(() => () => {
     cache.clear()
