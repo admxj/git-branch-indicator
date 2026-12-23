@@ -21,6 +21,8 @@ window.__ModuleLoader__.load({
     const POLL_MS = 15000
     /** Child chips shown before the "show more" control. */
     const INLINE = 3
+    /** Minimum spin time for a click, because local Git probes are often instant. */
+    const MIN_SPIN_MS = 550
 
     const ZH = {
       refresh: '刷新分支',
@@ -49,8 +51,9 @@ window.__ModuleLoader__.load({
 .dgb-more,.dgb-refresh{display:inline-flex;align-items:center;justify-content:center;height:18px;padding:0 6px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;font-size:11px;cursor:pointer;}
 .dgb-more:hover,.dgb-refresh:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);}
 .dgb-refresh{width:18px;padding:0;}
-.dgb-refresh[data-busy='1'] svg{animation:dgb-spin .9s linear infinite;}
+.dgb-refresh[data-busy='1'] svg{animation:dgb-spin .55s linear infinite;}
 @keyframes dgb-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.dgb-refresh[data-busy='1'] svg{animation:none;}}
 `
 
     /** Git branch glyph. */
@@ -95,21 +98,24 @@ window.__ModuleLoader__.load({
         setData(null)
         setExpanded(false)
 
-        const run = () => {
+        const run = (manual = false) => {
           const token = sequence.current + 1
           sequence.current = token
           setBusy(true)
-          Promise.resolve()
+
+          const request = Promise.resolve()
             .then(() => props.load())
             .then(value => {
-              if (token !== sequence.current) return
-              setData(value)
-              setBusy(false)
+              if (token === sequence.current) setData(value)
             })
-            .catch(() => {
-              if (token !== sequence.current) return
-              setBusy(false)
-            })
+            .catch(() => {})
+          const minimumSpin = manual
+            ? new Promise(resolve => setTimeout(resolve, MIN_SPIN_MS))
+            : Promise.resolve()
+
+          Promise.all([request, minimumSpin]).then(() => {
+            if (token === sequence.current) setBusy(false)
+          })
         }
 
         refresh.current = run
@@ -172,7 +178,7 @@ window.__ModuleLoader__.load({
         title: t('refresh'),
         'aria-label': t('refresh'),
         'data-busy': busy ? '1' : '0',
-        onClick: () => refresh.current(),
+        onClick: () => refresh.current(true),
       }, h(RefreshIcon)))
 
       return h('div', { className: 'dgb-line' }, parts)

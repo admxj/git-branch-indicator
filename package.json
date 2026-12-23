@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-git-branch",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "type": "module",
   "description": "Shows the git branch of the current workspace and its first-level subdirectories above the composer",
   "license": "MIT",
@@ -26,7 +26,8 @@
   },
   "scripts": {
     "build:index": "node scripts/build-market-index.mjs",
-    "check": "node --check index.js && node --check client.js && node --check scripts/build-market-index.mjs && node scripts/check-bundle.mjs",
+    "check": "node --check index.js && node --check client.js && node --check scripts/build-market-index.mjs && node scripts/check-bundle.mjs && node --test",
+    "test": "node --test",
     "prepublishOnly": "node scripts/build-market-index.mjs"
   },
   "exports": {
